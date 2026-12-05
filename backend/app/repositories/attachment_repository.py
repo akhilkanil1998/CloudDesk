@@ -7,14 +7,11 @@ class AttachmentRepository:
     def __init__(self, db: Session):
         self.db = db
 
-    def create_attachment(self, attachment: Attachment):
-        try:
-            self.db.add(attachment)
-            self.db.flush()
-            return attachment
-        except Exception:
-            self.db.rollback()
-            raise
+    def create_attachment(self, attachment: Attachment):        
+        self.db.add(attachment)
+        self.db.flush()
+        return attachment
+        
 
     def delete_all_attachments_by_ticket_id(self, ticket_id: int):
 

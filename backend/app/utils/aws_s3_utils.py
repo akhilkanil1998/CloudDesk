@@ -9,25 +9,25 @@ from app.core.config import settings
 from app.core.logging_config import logger
 
 
-def upload_file_to_s3(folder_name: str, files: list[UploadFile] = File(default=[])) -> list[str]:
+def upload_file_to_s3(folder_name: str, file: UploadFile) -> list[str]:
     uploaded_keys = []
-    for file in files:
-        # generate random id for the file
-        file_id = uuid.uuid4()
 
-        # extracts the extension of the file
-        file_extension = os.path.splitext(file.filename)[1]
+    # generate random id for the file
+    file_id = uuid.uuid4()
 
-        # Construct S3 object key
-        object_key = f"attachments/{folder_name}/{file_id}{file_extension}"
-        try:
-            # Upload file to S3
-            s3_client.upload_fileobj(file.file, settings.AWS_S3_BUCKET, object_key)
-            uploaded_keys.append(object_key)
+    # extracts the extension of the file
+    file_extension = os.path.splitext(file.filename)[1]
 
-        except ClientError:
-            logger.exception("Error uploading file to AWS S3 bucket.")
-            raise
+    # Construct S3 object key
+    object_key = f"attachments/{folder_name}/{file_id}{file_extension}"
+    try:
+        # Upload file to S3
+        s3_client.upload_fileobj(file.file, settings.AWS_S3_BUCKET, object_key)
+        uploaded_keys.append(object_key)
+
+    except ClientError:
+        logger.exception("Error uploading file to AWS S3 bucket.")
+        raise
     return uploaded_keys
 
 

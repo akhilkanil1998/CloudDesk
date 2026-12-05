@@ -21,10 +21,13 @@ class AttachmentService:
         current_user: User,
         files: list[UploadFile] = File(default=[]),
     ) -> str:
+        
+        uploaded_keys = []
 
         for file in files:
             try:
-                file_object_key = upload_file_to_s3(files=files, folder_name=ticket_id)
+                file_object_key = upload_file_to_s3(file=file, folder_name=ticket_id)
+                uploaded_keys.append(file_object_key)
 
                 self.attachment_repository.create_attachment(
                     Attachment(
@@ -44,15 +47,25 @@ class AttachmentService:
                 RuntimeError,
                 ValueError,
             ):
-                self.db.rollback()
-
+                 # Clean up the current S3 object if it was uploaded
                 if file_object_key:
                     try:
-                        delete_file_from_s3(file_object_key, folder_name=ticket_id)
-                    except (BotoCoreError, ClientError, OSError, RuntimeError):
-                        logger.exception("Failed to clean up uploaded S3 object")
+                        delete_file_from_s3(
+                            file_object_key,
+                            folder_name=ticket_id,
+                        )
+                        uploaded_keys.remove(file_object_key)
+
+                    except Exception:
+                        logger.exception(
+                            "Failed to clean up S3 object: %s",
+                            file_object_key,
+                        )
 
                 raise
+
+        return uploaded_keys
+
 
     # Deletes the attachments in the ticket
     def delete_all_attachments_by_ticket_id(self, ticket_id: int):

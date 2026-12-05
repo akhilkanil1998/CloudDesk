@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy import ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -6,8 +7,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.database import Base
 from app.enums.priority import Priority
 from app.enums.status import Status
-from app.models.user import User
 from app.models.attachment import Attachment
+from app.models.user import User
 
 
 class Ticket(Base):

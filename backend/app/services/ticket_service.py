@@ -1,4 +1,4 @@
-from fastapi import HTTPException, UploadFile, status, File
+from fastapi import File, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.core.logging_config import logger
@@ -16,6 +16,7 @@ from app.schemas.ticket import (
     UpdateTicketRequest,
 )
 from app.services.attachment_service import AttachmentService
+from app.utils.aws_s3_utils import delete_file_from_s3
 
 
 class TicketService:
@@ -36,6 +37,8 @@ class TicketService:
         files: list[UploadFile] = File(default=[]),
     ) -> TicketResponse:
 
+        uploaded_keys = []
+
         try:
             ticket = Ticket(
                 title=ticket.title,
@@ -46,13 +49,31 @@ class TicketService:
 
             response_ticket = self.ticket_repository.create_ticket(ticket=ticket)
             if files:
-                self.attachment_service.create_attachment(
-                    files=files, ticket_id=response_ticket.id, current_user=current_user
-                )
+                uploaded_keys = self.attachment_service.create_attachment(
+                files=files,
+                ticket_id=response_ticket.id,
+                current_user=current_user)
+            
+            self.db.commit()
 
             return response_ticket
 
-        except Exception:  # noqa: TRY203
+        except Exception:  
+            self.db.rollback()
+
+           
+            for object_key in uploaded_keys:
+                try:
+                    delete_file_from_s3(
+                        object_key,
+                        folder_name=response_ticket.id,
+                    )
+                except Exception:
+                    logger.exception(
+                        "Failed to clean up S3 object: %s",
+                        object_key,
+                    )
+
             raise
 
     def get_all_tickets(self, current_user: User) -> list[Ticket] | None:
@@ -132,12 +153,15 @@ class TicketService:
 
     def delete_ticket_by_id(self, ticket_id: int, current_user: User):
         ticket = self.get_ticket_by_id(ticket_id, current_user=current_user)
+        
+        
 
         if not ticket:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Ticket {ticket_id} not found.",
             )
+            
 
         # agents cant delete
         if current_user.role.role_name not in ["Admin", "User"]:
@@ -145,7 +169,11 @@ class TicketService:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You are not authorized to delete this ticket.",
             )
-
+        attachment_keys = [
+            attachment.s3_object_key
+            for attachment in ticket.attachments
+            ]
+                
         is_deleted = self.ticket_repository.delete_ticket_by_id(ticket_id=ticket_id)
 
         if not is_deleted:
@@ -153,6 +181,18 @@ class TicketService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Ticket {ticket_id} could not be deleted because it no longer exists.",
             )
+        
+        for object_key in attachment_keys:
+            try:
+                delete_file_from_s3(
+                    object_key,
+                    folder_name=ticket_id,
+                )
+            except Exception:
+                logger.exception(
+                    "Failed to delete S3 attachment: %s",
+                    object_key,
+                )
 
         return f"Ticket {ticket_id} deleted successfully."
 

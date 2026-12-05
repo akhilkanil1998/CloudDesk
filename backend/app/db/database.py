@@ -4,7 +4,7 @@ from sqlalchemy import create_engine
 
 # sessionmaker - Creates database sessions.
 # DeclarativeBase - Base class for all models.Helps to create orm for the class properties
-from sqlalchemy.orm import sessionmaker, DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.core.config import settings
 
