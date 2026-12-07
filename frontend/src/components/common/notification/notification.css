@@ -40,10 +40,6 @@
   background-color: #eff6ff;
   border: 1px solid #2563eb;
 }
-.notification-error {
-  position: relative;
-}
-
 .close-btn {
   position: absolute;
   top: 8px;

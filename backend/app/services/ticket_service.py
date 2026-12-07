@@ -50,23 +50,21 @@ class TicketService:
             response_ticket = self.ticket_repository.create_ticket(ticket=ticket)
             if files:
                 uploaded_keys = self.attachment_service.create_attachment(
-                files=files,
-                ticket_id=response_ticket.id,
-                current_user=current_user)
-            
+                    files=files, ticket_id=response_ticket.id, current_user=current_user
+                )
+
             self.db.commit()
 
             return response_ticket
 
-        except Exception:  
+        except Exception:
             self.db.rollback()
 
-           
             for object_key in uploaded_keys:
                 try:
                     delete_file_from_s3(
                         object_key,
-                        folder_name=response_ticket.id,
+                       
                     )
                 except Exception:
                     logger.exception(
@@ -153,15 +151,16 @@ class TicketService:
 
     def delete_ticket_by_id(self, ticket_id: int, current_user: User):
         ticket = self.get_ticket_by_id(ticket_id, current_user=current_user)
-        
-        
+
+        logger.info(
+            f"Deleting ticket {ticket_id}, attachments count: {len(ticket.attachments)}"
+        )
 
         if not ticket:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Ticket {ticket_id} not found.",
             )
-            
 
         # agents cant delete
         if current_user.role.role_name not in ["Admin", "User"]:
@@ -170,10 +169,22 @@ class TicketService:
                 detail="You are not authorized to delete this ticket.",
             )
         attachment_keys = [
-            attachment.s3_object_key
-            for attachment in ticket.attachments
-            ]
-                
+            attachment.s3_object_key for attachment in ticket.attachments
+        ]
+
+        for object_key in attachment_keys:
+            try:
+                logger.info(f"Deleting S3 attachment: {object_key}")
+
+                delete_file_from_s3(
+                    object_key
+                )
+            except Exception:
+                logger.exception(
+                    "Failed to delete S3 attachment: %s",
+                    object_key,
+                )
+
         is_deleted = self.ticket_repository.delete_ticket_by_id(ticket_id=ticket_id)
 
         if not is_deleted:
@@ -181,18 +192,8 @@ class TicketService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Ticket {ticket_id} could not be deleted because it no longer exists.",
             )
-        
-        for object_key in attachment_keys:
-            try:
-                delete_file_from_s3(
-                    object_key,
-                    folder_name=ticket_id,
-                )
-            except Exception:
-                logger.exception(
-                    "Failed to delete S3 attachment: %s",
-                    object_key,
-                )
+
+        logger.info(f"Ticket {ticket_id} deleted successfully.")
 
         return f"Ticket {ticket_id} deleted successfully."
 

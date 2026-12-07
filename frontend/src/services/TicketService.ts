@@ -2,7 +2,6 @@ import { createTicket, fetchPaginatedTickets } from "../api/ticketsApi";
 import type {
   TicketStatus,
   TicketPriority,
-  CreateTicket,
 } from "../types/ticket";
 
 export const fetchTickets = async (
@@ -14,6 +13,6 @@ export const fetchTickets = async (
   return await fetchPaginatedTickets(page, page_size, status, priority);
 };
 
-export const CreateTicketService = async (ticket: CreateTicket) => {
+export const CreateTicketService = async (ticket: FormData) => {
   return await createTicket(ticket);
 };

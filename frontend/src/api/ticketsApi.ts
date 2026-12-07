@@ -17,7 +17,7 @@ export const fetchPaginatedTickets = async(page:number,
     return  response.data;
     };
 
-  export const createTicket = async(ticket:CreateTicket) =>{
+  export const createTicket = async(ticket:FormData) =>{
     const response = await instance.post<CreateTicket>("/tickets", ticket);
     return response;
   };

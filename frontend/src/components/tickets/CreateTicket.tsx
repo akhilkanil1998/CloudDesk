@@ -1,20 +1,64 @@
-import type { CreateTicket, TicketPriority } from "../../types/ticket";
+import type { TicketPriority } from "../../types/ticket";
 import "./css/createTicket.css";
 import { useNavigate } from "react-router-dom";
 import { CreateTicketService } from "../../services/TicketService";
 import { useNotification } from "../../hooks/useNotification";
+import { useState } from "react";
 
 export const CreateTicketForm = () => {
   const priorities: TicketPriority[] = ["Low", "High", "Urgent"];
   const navigate = useNavigate();
   const { showSuccess, showError } = useNotification();
 
+  const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFiles = Array.from(event.target.files ?? []);
+
+    setUploadedFiles((previousFiles) => [...previousFiles, ...selectedFiles]);
+
+    event.target.value = "";
+  };
+
+  const handleRemoveFile = (index: number) => {
+    setUploadedFiles((previousFiles) =>
+      previousFiles.filter((_, i) => i !== index),
+    );
+  };
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     console.log("inside handleSubmit");
     // Prevent browser from reloading the page.
     event.preventDefault();
 
     const data = new FormData(event.currentTarget);
+    // Remove the empty file input entry
+    data.delete("files");
+
+    // Append all files maintained in React state
+    uploadedFiles.forEach((file) => {
+      data.append("files", file);
+    });
+
+    console.log("Total files:", data.getAll("files").length);
+    console.log("FormData entries:");
+
+    for (const [key, value] of data.entries()) {
+      if (value instanceof File) {
+        console.log(key, {
+          name: value.name,
+          size: value.size,
+          type: value.type,
+        });
+      } else {
+        console.log(key, value);
+      }
+    }
+
+    for (const file of data.getAll("files")) {
+      if (file instanceof File) {
+        console.log(file.name, file.size, file.type);
+      }
+    }
     const title = data.get("title");
     const description = data.get("description");
     const priority = data.get("priority");
@@ -32,18 +76,18 @@ export const CreateTicketForm = () => {
       return;
     }
 
-    const payload: CreateTicket = {
-      title: title,
-      description: description,
-      priority: priority,
-    };
-    console.log(payload);
+    // const payload: CreateTicket = {
+    //   title: title,
+    //   description: description,
+    //   priority: priority,
+    // };
+    // console.log(payload);
 
     try {
       console.log("inside try block");
-      await CreateTicketService(payload);
+      await CreateTicketService(data);
       showSuccess("Ticket created successfully");
-      navigate('/tickets'); 
+      navigate("/tickets");
     } catch (error) {
       showError("Failed to create ticket");
       console.log("error: " + error);
@@ -92,11 +136,43 @@ export const CreateTicketForm = () => {
                   ))}
                 </select>
               </div>
+
               <div className="form-group">
-                <label>Upload</label>
-                <input type="file" multiple className="file-upload-btn" />
-                <label>Uploaded files</label>
+                <label>Upload attachments</label>
+
+                <input
+                  type="file"
+                  name="files"
+                  multiple
+                  className="file-upload-btn"
+                  onChange={handleFileChange}
+                />
+
+                {uploadedFiles.length > 0 && (
+                  <div className="uploaded-files-container">
+                    <label>Selected files ({uploadedFiles.length})</label>
+
+                    <ul className="uploaded-files-list">
+                      {uploadedFiles.map((file, index) => (
+                        <li key={`${file.name}-${index}`}>
+                          <div className="file-details">
+                            <strong>{file.name}</strong>
+                            <span>{(file.size / 1024).toFixed(1)} KB</span>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveFile(index)}
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
+
               <div className="btn-group">
                 <button
                   className="cancel-btn"

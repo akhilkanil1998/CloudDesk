@@ -32,11 +32,10 @@ def upload_file_to_s3(folder_name: str, file: UploadFile) -> list[str]:
 
 
 # deletes file from s3
-def delete_file_from_s3(s3_object_key: str, folder_name: str):
-
+def delete_file_from_s3(s3_object_key: str):
     try:
         s3_client.delete_object(
-            Bucket=settings.AWS_S3_BUCKET, Key=f"{folder_name}/{s3_object_key}"
+            Bucket=settings.AWS_S3_BUCKET, Key=s3_object_key
         )
     except ClientError:  # noqa: TRY203
         raise

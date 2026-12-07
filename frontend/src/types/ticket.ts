@@ -1,3 +1,5 @@
+import type { Attachment } from "./attachment";
+
 export interface Ticket{
     id: number;
     title: string;
@@ -8,6 +10,7 @@ export interface Ticket{
     created_by_name: string;
     created_on:string;
     modified_by_name: string;
+    attachment: Attachment[];
 
 }
 
@@ -35,3 +38,4 @@ export type TicketPriority =
   | "Low"
   | "High"
   | "Urgent";
+

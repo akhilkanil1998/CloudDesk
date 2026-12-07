@@ -51,8 +51,7 @@ class AttachmentService:
                 if file_object_key:
                     try:
                         delete_file_from_s3(
-                            file_object_key,
-                            folder_name=ticket_id,
+                            file_object_key
                         )
                         uploaded_keys.remove(file_object_key)
 
@@ -80,8 +79,7 @@ class AttachmentService:
             if attachments:
                 for attachment in attachments:
                     delete_file_from_s3(
-                        folder_name=attachment.ticket_id,
-                        s3_object_key=attachment.s3_object_key,
+                        s3_object_key=attachment.s3_object_key
                     )
                     logger.info(f"Attachment {attachment.id} deleted successfully.")
 
@@ -109,7 +107,6 @@ class AttachmentService:
 
             if attachment:
                 delete_file_from_s3(
-                    folder_name=attachment.ticket_id,
                     s3_object_key=attachment.s3_object_key,
                 )
                 self.db.commit()
