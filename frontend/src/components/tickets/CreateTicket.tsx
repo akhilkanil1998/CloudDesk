@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { CreateTicketService } from "../../services/TicketService";
 import { useNotification } from "../../hooks/useNotification";
 import { useState } from "react";
+import { LoadingSpinner } from "../common/loadingSpinner/LoadingSpinner";
 
 export const CreateTicketForm = () => {
   const priorities: TicketPriority[] = ["Low", "High", "Urgent"];
@@ -21,6 +22,8 @@ export const CreateTicketForm = () => {
   const { showSuccess, showError, showWarning } = useNotification();
 
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(event.target.files ?? []);
@@ -42,7 +45,7 @@ export const CreateTicketForm = () => {
     const remainingSpace = MAX_FILES - uploadedFiles.length;
     const acceptedFiles = validFiles.slice(0, Math.max(0, remainingSpace));
 
-    if (validFiles.length > acceptedFiles.length ) {
+    if (validFiles.length > acceptedFiles.length) {
       showWarning("Maximum 5 files allowed.");
     }
 
@@ -62,6 +65,9 @@ export const CreateTicketForm = () => {
     console.log("inside handleSubmit");
     // Prevent browser from reloading the page.
     event.preventDefault();
+    if (isLoading) return;
+
+    setIsLoading(true);
 
     const data = new FormData(event.currentTarget);
     // Remove the empty file input entry
@@ -72,58 +78,19 @@ export const CreateTicketForm = () => {
       data.append("files", file);
     });
 
-    console.log("Total files:", data.getAll("files").length);
-    console.log("FormData entries:");
-
-    for (const [key, value] of data.entries()) {
-      if (value instanceof File) {
-        console.log(key, {
-          name: value.name,
-          size: value.size,
-          type: value.type,
-        });
-      } else {
-        console.log(key, value);
-      }
-    }
-
-    for (const file of data.getAll("files")) {
-      if (file instanceof File) {
-        console.log(file.name, file.size, file.type);
-      }
-    }
-    const title = data.get("title");
-    const description = data.get("description");
-    const priority = data.get("priority");
-
-    if (
-      typeof title !== "string" ||
-      typeof description !== "string" ||
-      typeof priority !== "string"
-    ) {
-      console.log("Inside if");
-      console.log(typeof priorities);
-      console.log(typeof title);
-      console.log(typeof description);
-
-      return;
-    }
-
-    // const payload: CreateTicket = {
-    //   title: title,
-    //   description: description,
-    //   priority: priority,
-    // };
-    // console.log(payload);
+    console.log("Loading started");
 
     try {
-      console.log("inside try block");
       await CreateTicketService(data);
+
       showSuccess("Ticket created successfully");
       navigate("/tickets");
     } catch (error) {
       showError("Failed to create ticket");
-      console.log("error: " + error);
+      console.error("Ticket creation error:", error);
+    } finally {
+      console.log("Loading finished");
+      setIsLoading(false);
     }
   };
 
@@ -208,16 +175,25 @@ export const CreateTicketForm = () => {
                   </div>
                 )}
               </div>
+              {/* Spinner */}
+              {isLoading && <LoadingSpinner message="Creating ticket..." />}
 
               <div className="btn-group">
                 <button
                   className="cancel-btn"
                   type="button"
+                  disabled={isLoading}
                   onClick={() => navigate("/tickets")}
                 >
                   Cancel
                 </button>
-                <button className="submit-btn">Submit</button>
+                <button
+                  className="submit-btn"
+                  type="submit"
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Submitting..." : "Submit"}
+                </button>
               </div>
             </div>
           </form>
