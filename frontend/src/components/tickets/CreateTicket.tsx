@@ -8,14 +8,47 @@ import { useState } from "react";
 export const CreateTicketForm = () => {
   const priorities: TicketPriority[] = ["Low", "High", "Urgent"];
   const navigate = useNavigate();
-  const { showSuccess, showError } = useNotification();
+  const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+  const MAX_FILES = 5;
+
+  const ALLOWED_FILE_TYPES = [
+    "application/pdf",
+    "image/png",
+    "image/jpeg",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ];
+  const { showSuccess, showError, showWarning } = useNotification();
 
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(event.target.files ?? []);
 
-    setUploadedFiles((previousFiles) => [...previousFiles, ...selectedFiles]);
+    const validFiles = selectedFiles.filter(
+      (file) =>
+        file.size <= MAX_FILE_SIZE && ALLOWED_FILE_TYPES.includes(file.type),
+    );
+
+    const inValidFiles = selectedFiles.filter(
+      (file) =>
+        file.size > MAX_FILE_SIZE || !ALLOWED_FILE_TYPES.includes(file.type),
+    );
+
+    if (inValidFiles.length > 0) {
+      showError("Some files have an invalid type\nor exceed 5 MB.");
+    }
+
+    const remainingSpace = MAX_FILES - uploadedFiles.length;
+    const acceptedFiles = validFiles.slice(0, Math.max(0, remainingSpace));
+
+    if (validFiles.length > acceptedFiles.length ) {
+      showWarning("Maximum 5 files allowed.");
+    }
+
+    setUploadedFiles((previousFiles) => {
+      return [...previousFiles, ...acceptedFiles];
+    });
 
     event.target.value = "";
   };
@@ -147,6 +180,9 @@ export const CreateTicketForm = () => {
                   className="file-upload-btn"
                   onChange={handleFileChange}
                 />
+                <label className="file-size-label">
+                  Maximum file size: 5 MB per file · Maximum 5 attachments
+                </label>
 
                 {uploadedFiles.length > 0 && (
                   <div className="uploaded-files-container">

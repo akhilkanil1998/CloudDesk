@@ -9,7 +9,7 @@ export const NotificationItem = ({ notification }: NotificationProps) => {
   return (
     <div className={`notification-${notification.type}`}>
       <button className="close-btn" onClick={dismissNotification}>x</button>
-      <p>{notification.type}</p>
+      {/* <p>{notification.type}</p> */}
       <p>{notification.message}</p>
     </div>
   );

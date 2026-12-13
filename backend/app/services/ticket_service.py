@@ -34,10 +34,11 @@ class TicketService:
         self,
         ticket: CreateTicketRequest,
         current_user: User,
-        files: list[UploadFile] = File(default=[]),
+        files: list[UploadFile] | None = None,
     ) -> TicketResponse:
 
         uploaded_keys = []
+        files = files or []
 
         try:
             ticket = Ticket(
@@ -46,6 +47,9 @@ class TicketService:
                 priority=ticket.priority,
                 created_by=current_user.id,
             )
+
+            if files:
+                self.attachment_service.validate_files(files=files)
 
             response_ticket = self.ticket_repository.create_ticket(ticket=ticket)
             if files:
@@ -64,7 +68,6 @@ class TicketService:
                 try:
                     delete_file_from_s3(
                         object_key,
-                       
                     )
                 except Exception:
                     logger.exception(
@@ -176,9 +179,7 @@ class TicketService:
             try:
                 logger.info(f"Deleting S3 attachment: {object_key}")
 
-                delete_file_from_s3(
-                    object_key
-                )
+                delete_file_from_s3(object_key)
             except Exception:
                 logger.exception(
                     "Failed to delete S3 attachment: %s",

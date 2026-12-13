@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     AWS_REGION:str
     AWS_S3_BUCKET:str
     
+    # File upload validation
+    MAX_ATTACHMENT_FILES: int
+    MAX_ATTACHMENT_SIZE_MB:int 
+    
+    
 
     model_config = SettingsConfigDict(
         env_file=".env",
