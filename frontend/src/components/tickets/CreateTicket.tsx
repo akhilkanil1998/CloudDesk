@@ -67,9 +67,12 @@ export const CreateTicketForm = () => {
     event.preventDefault();
     if (isLoading) return;
 
-    setIsLoading(true);
-
     const data = new FormData(event.currentTarget);
+    if (!validateForm(data)) {
+      return;
+    }
+
+    setIsLoading(true);
     // Remove the empty file input entry
     data.delete("files");
 
@@ -94,38 +97,111 @@ export const CreateTicketForm = () => {
     }
   };
 
+  const [errors, setErrors] = useState({
+    title: "",
+    description: "",
+    priority: "",
+  });
+
+  const validateForm = (formData: FormData) => {
+    const newErrors = {
+      title: "",
+      description: "",
+      priority: "",
+    };
+
+    const title = String(formData.get("title") ?? "");
+    const description = String(formData.get("description") ?? "");
+    const priority = String(formData.get("priority") ?? "");
+
+    if (title.trim().length === 0) {
+      newErrors.title = "Title is required";
+    } else if (title.trim().length < 5) {
+      newErrors.title = "Title must contain at least 5 characters";
+    } else if (title.trim().length > 100) {
+      newErrors.title = "Title cannot exceed 100 characters";
+    }
+
+    if (description.trim().length === 0) {
+      newErrors.description = "Description is required";
+    } else if (description.trim().length < 5) {
+      newErrors.description = "Description must contain at least 5 characters";
+    } else if (description.trim().length > 100) {
+      newErrors.description = "Description cannot exceed 100 characters";
+    }
+
+    // priority
+    if (!priority) {
+      newErrors.priority = "Please select a priority";
+    }
+    setErrors(newErrors);
+
+    return !Object.values(newErrors).some((errors) => errors !== "");
+  };
+
+  const handleChange = (
+    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    const name = event.target.name;
+
+    setErrors((previousErrors) => ({
+      ...previousErrors,
+      [name]: "",
+    }));
+  };
+
   return (
     <div className="background">
       <div className="create-ticket-page">
         <h2>Create Ticket</h2>
 
         <div className="create-ticket-container">
-          <form className="create-ticket-form" onSubmit={handleSubmit}>
+          <form
+            className="create-ticket-form"
+            onSubmit={handleSubmit}
+            noValidate
+          >
             <div className="form-elements">
               <div className="form-group">
                 <label htmlFor="title">Ticket Title</label>
                 <input
                   id="title"
-                  className="title-textbox"
+                  className={`title-textbox ${errors.title ? "input-error" : ""}`}
                   name="title"
                   placeholder="Enter ticket title"
-                  required
+                  onChange={handleChange}
                 />
+                {errors.title && (
+                  <span className="error-message">{errors.title}</span>
+                )}
               </div>
 
               <div className="form-group">
                 <label htmlFor="description">Description</label>
                 <textarea
                   id="description"
-                  className="description-textbox"
+                  className={`description-textbox ${errors.description ? "input-error" : ""}`}
                   name="description"
                   placeholder="Describe your issue..."
-                  required
+                  onChange={handleChange}
                 />
+                {errors.description && (
+                  <span className="error-message">{errors.description}</span>
+                )}
               </div>
               <div className="form-group">
                 <label htmlFor="priority">Priority</label>
-                <select className="priority-select" name="priority">
+                <select
+                  className={`priority-select ${errors.priority ? "input-error" : ""}`}
+                  name="priority"
+                  defaultValue=""
+                  onChange={() =>
+                    setErrors((previousErrors) => ({
+                      ...previousErrors,
+                      priority: "",
+                    }))
+                  }
+                >
                   <option value="" disabled>
                     Select Priority
                   </option>
@@ -135,6 +211,9 @@ export const CreateTicketForm = () => {
                     </option>
                   ))}
                 </select>
+                {errors.priority && (
+                  <span className="error-message">{errors.priority}</span>
+                )}
               </div>
 
               <div className="form-group">
