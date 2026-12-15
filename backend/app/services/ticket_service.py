@@ -5,7 +5,6 @@ from app.core.logging_config import logger
 from app.enums.priority import Priority
 from app.enums.status import Status
 from app.enums.ticketQueryScope import TicketQueryScope
-from app.models.attachment import Attachment
 from app.models.ticket import Ticket
 from app.models.user import User
 from app.repositories.ticket_repository import TicketRepository

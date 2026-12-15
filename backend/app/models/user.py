@@ -26,3 +26,7 @@ class User(Base):
         "Role",
         back_populates= "users"
     )
+    
+    @property
+    def employee_name(self):
+        return f"{self.first_name} {self.last_name}"

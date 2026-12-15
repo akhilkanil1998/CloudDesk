@@ -33,3 +33,7 @@ class UpdateUserRequest(BaseModel):
     last_name: str | None = None
     email: EmailStr | None = None
     role_id: int | None = None
+    
+@property
+def employee_name(self):
+    return f"{self.first_name} {self.last_name}"
