@@ -28,7 +28,7 @@ class AttachmentService:
 
     def validate_files(self, files: list[UploadFile]) -> None:
         max_files = settings.MAX_ATTACHMENT_FILES
-        max_file_size = settings.MAX_ATTACHMENT_SIZE_MB * 1024 * 1024
+        max_file_size = settings.MAX_ATTACHMENT_SIZE_MB * 1024 * 1024   
 
         if len(files) > max_files:
             raise HTTPException(

@@ -1,23 +1,30 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
-
+import { LoadingSpinner } from "../common/loadingSpinner/LoadingSpinner";
+import { useEffect } from "react";
 
 export const ProtectedRoute = () => {
-    // Get the authentication state from authcontext
-    const {user,loading} = useAuth();
-  console.log("ProtectedRoute:", { user, loading });
-    if(loading)
-    {
-       
-        return "Loading...";
-    }
+  // Get the authentication state from authcontext
+  const { user, loading, logout } = useAuth();
+  const token = localStorage.getItem("access_token");
 
-    if(user===null){
-        return <Navigate to="/"  replace />;
+  useEffect(() => {
+    if (!token || user === null) {
+      logout();
     }
-    
-    return <Outlet/>;
-    
+  }, [token, user, logout]);
 
+  if (loading) {
+    return <LoadingSpinner />;
+  }
+
+  if (!token && user !== null) {
+    return null;
+  }
+
+  if (user === null) {
+    return <Navigate to="/" replace />;
+  }
+
+  return <Outlet />;
 };
-

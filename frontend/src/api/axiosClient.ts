@@ -17,4 +17,21 @@ instance.interceptors.request.use((config) => {
 });
 
 
+instance.interceptors.response.use(
+    (response) => {
+        return response;
+    },
+    (error) => {
+        const status = error.response?.status;
+        const requestUrl = error.config?.url;
 
+        if (
+            status === 401 &&
+            !requestUrl?.includes("/auth/login")
+        ) {
+            window.dispatchEvent(new Event("auth:logout"));
+        }
+
+        return Promise.reject(error);
+    }
+);

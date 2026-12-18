@@ -13,8 +13,8 @@ function App() {
   return (
     // BrowserRouter- Watches the browser URL and keeps React in sync with it.
     <BrowserRouter>
-      <NotificationProvider>
-        <AuthProvider>
+      <AuthProvider>
+        <NotificationProvider>
           {/* Routes - A container that decides which page should be displayed. */}
           <Routes>
             {/* Actual routing happens here. */}
@@ -31,8 +31,8 @@ function App() {
               </Route>
             </Route>
           </Routes>
-        </AuthProvider>
-      </NotificationProvider>
+        </NotificationProvider>
+      </AuthProvider>
     </BrowserRouter>
   );
 }
